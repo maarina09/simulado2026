@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>O tempo certo</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eaf1fb;
+      max-width: 420px;
+      margin: 0 auto;
+      padding: 30px 15px;
+      text-align: center;
+    }
+
+    input, button {
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccd6e4;
+    }
+
+    button {
+      background: #3b6fd8;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    .cidades {
+      margin: 12px 0;
+    }
+
+    .cidades button {
+      background: white;
+      color: #333;
+      border: 1px solid #ccd6e4;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 14px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-top: 20px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .emoji { font-size: 60px; margin: 0; }
+    .temp { font-size: 50px; font-weight: bold; margin: 0; }
+
+    .dia {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-top: 1px solid #eee;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>O tempo certo</h1>
+
+  <input type="text" id="cidade" value="São Paulo">
+  <button onclick="buscar()">Buscar</button>
+
+  <div class="cidades">
+    <button onclick="escolher('Florianópolis')">Florianópolis</button>
+    <button onclick="escolher('São Paulo')">São Paulo</button>
+    <button onclick="escolher('Rio de Janeiro')">Rio de Janeiro</button>
+  </div>
+
+  <div id="resultado"></div>
+
+  <script>
+    // código do tempo -> texto e emoji
+    var tempos = {
+      0: ["Céu limpo", "☀️"],
+      1: ["Poucas nuvens", "🌤️"],
+      2: ["Parcialmente nublado", "⛅"],
+      3: ["Nublado", "☁️"],
+      45: ["Neblina", "🌫️"],
+      51: ["Garoa", "🌦️"],
+      61: ["Chuva", "🌧️"],
+      63: ["Chuva", "🌧️"],
+      65: ["Chuva forte", "🌧️"],
+      80: ["Pancadas de chuva", "🌦️"],
+      81: ["Pancadas de chuva", "🌧️"],
+      95: ["Tempestade", "⛈️"]
+    };
+
+    function pegarTempo(codigo) {
+      return tempos[codigo] || ["Chuva", "🌧️"];
+    }
+
+    function escolher(nome) {
+      document.getElementById("cidade").value = nome;
+      buscar();
+    }
+
+    async function buscar() {
+      var nome = document.getElementById("cidade").value;
+      var resultado = document.getElementById("resultado");
+      resultado.innerHTML = "<p>Carregando...</p>";
+
+      // 1) descobre onde fica a cidade
+      var r1 = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=" + nome);
+      var d1 = await r1.json();
+
+      if (!d1.results) {
+        resultado.innerHTML = "<p>Cidade não encontrada.</p>";
+        return;
+      }
+
+      var cidade = d1.results[0];
+
+      // 2) busca o clima
+      var r2 = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + cidade.latitude +
+        "&longitude=" + cidade.longitude +
+        "&current=temperature_2m,weather_code" +
+        "&daily=weather_code,temperature_2m_max,temperature_2m_min" +
+        "&timezone=auto&forecast_days=5");
+      var clima = await r2.json();
+
+      // 3) mostra na tela
+      var tempo = pegarTempo(clima.current.weather_code);
+      var html = "<div class='card'>";
+      html += "<h2>" + cidade.name + "</h2>";
+      html += "<p class='emoji'>" + tempo[1] + "</p>";
+      html += "<p class='temp'>" + Math.round(clima.current.temperature_2m) + "°</p>";
+      html += "<p>" + tempo[0] + "</p>";
+
+      for (var i = 0; i < 5; i++) {
+        var data = new Date(clima.daily.time[i] + "T12:00:00");
+        var dia = data.toLocaleDateString("pt-BR", { weekday: "short" });
+        var t = pegarTempo(clima.daily.weather_code[i]);
+        html += "<div class='dia'><span>" + dia + "</span><span>" + t[1] + "</span><span>" +
+          Math.round(clima.daily.temperature_2m_max[i]) + "° / " +
+          Math.round(clima.daily.temperature_2m_min[i]) + "°</span></div>";
+      }
+
+      html += "</div>";
+      resultado.innerHTML = html;
+    }
+
+    buscar();
+  </script>
+</body>
+</html>
