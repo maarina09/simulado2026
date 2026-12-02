@@ -76,7 +76,7 @@
   <div id="resultado"></div>
 
   <script>
-    // código do tempo -> texto e emoji
+
     var tempos = {
       0: ["Céu limpo", "☀️"],
       1: ["Poucas nuvens", "🌤️"],
@@ -106,7 +106,6 @@
       var resultado = document.getElementById("resultado");
       resultado.innerHTML = "<p>Carregando...</p>";
 
-      // 1) descobre onde fica a cidade
       var r1 = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=1&language=pt&name=" + nome);
       var d1 = await r1.json();
 
@@ -117,7 +116,7 @@
 
       var cidade = d1.results[0];
 
-      // 2) busca o clima
+     
       var r2 = await fetch("https://api.open-meteo.com/v1/forecast?latitude=" + cidade.latitude +
         "&longitude=" + cidade.longitude +
         "&current=temperature_2m,weather_code" +
@@ -125,7 +124,7 @@
         "&timezone=auto&forecast_days=5");
       var clima = await r2.json();
 
-      // 3) mostra na tela
+      
       var tempo = pegarTempo(clima.current.weather_code);
       var html = "<div class='card'>";
       html += "<h2>" + cidade.name + "</h2>";
